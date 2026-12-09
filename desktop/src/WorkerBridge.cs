@@ -21,7 +21,8 @@ namespace SyntunChangeGuard
             if (disposed) throw new ObjectDisposedException("WorkerBridge");
             if (process != null && !process.HasExited) return;
             Stop();
-            string python = Path.Combine(root, ".venv", "Scripts", "python.exe");
+            string python = Path.Combine(root, "runtime", "python.exe");
+            if (!File.Exists(python)) python = Path.Combine(root, ".venv", "Scripts", "python.exe");
             if (!File.Exists(python))
                 throw new InvalidOperationException("ابتدا Setup.bat را اجرا کن تا محیط برنامه آماده شود.");
             ProcessStartInfo info = new ProcessStartInfo

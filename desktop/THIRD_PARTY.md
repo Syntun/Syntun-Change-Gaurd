@@ -1,6 +1,7 @@
 # Components and sources
 
-The ZIP contains application code and its compiled .NET executable. It does not contain model weights, Python, ONNX Runtime or tokenizers binaries. Setup downloads dependencies into a private environment.
+The portable Windows release includes the application, embedded CPython, model and CPU inference libraries. CPython's license is in runtime/LICENSE.txt. Dependency licenses and notices are under runtime/Lib/site-packages, with each distribution. The source checkout also supports Setup.bat.
+
 
 - Base model: intfloat/multilingual-e5-small, MIT. https://huggingface.co/intfloat/multilingual-e5-small
 - ONNX conversion: Xenova/multilingual-e5-small. https://huggingface.co/Xenova/multilingual-e5-small

@@ -57,6 +57,8 @@ namespace SyntunChangeGuard
         {
             root = appRoot; store = catalogStore; catalog = loaded; worker = new WorkerBridge(root);
             Text = "سینتون | یادآور اثر تغییرات";
+            if (Environment.OSVersion.Platform == PlatformID.Win32NT)
+                Icon = System.Drawing.Icon.ExtractAssociatedIcon(Application.ExecutablePath);
             Font = new Font(UiFamily, 9.5F);
             BackColor = Canvas; ForeColor = Ink;
             // Geometry is explicit LTR; every Persian text control is RTL.

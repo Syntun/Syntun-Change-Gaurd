@@ -1,6 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
+    <ApplicationIcon>assets\Syntun.ico</ApplicationIcon>
     <TargetFramework>net48</TargetFramework>
     <AssemblyName>SyntunChangeGuard</AssemblyName>
     <RootNamespace>SyntunChangeGuard</RootNamespace>

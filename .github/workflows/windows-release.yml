@@ -1,0 +1,95 @@
+name: Publish Windows desktop release
+
+on:
+  push:
+    branches: [main]
+    paths: ['desktop/release/version.txt']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: desktop-windows-release
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Compile C# WinForms application
+        run: dotnet build desktop/SyntunChangeGuard.csproj --configuration Release
+      - name: Fetch and verify pinned model
+        run: python desktop/backend/download_model.py
+      - name: Package application and offline runtime
+        run: python desktop/release/package.py --exe desktop/bin/Release/net48/SyntunChangeGuard.exe --cache "$env:RUNNER_TEMP/release-cache" --output dist
+      - name: Test extracted Windows release
+        shell: pwsh
+        run: |
+          $zip = Get-Item dist/*.zip
+          $expected = ((Get-Content "$($zip.FullName).sha256").Split(' '))[0]
+          if ((Get-FileHash $zip.FullName).Hash -ne $expected) { throw 'Archive checksum mismatch' }
+          $dir = Join-Path $env:RUNNER_TEMP release-test
+          python -m zipfile -e $zip.FullName $dir
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $root = Join-Path $dir SyntunChangeGuard
+          Copy-Item desktop/tests "$root/tests" -Recurse
+          Push-Location $root
+          try {
+            & ./runtime/python.exe ./backend/self_check.py
+            if ($LASTEXITCODE) { exit $LASTEXITCODE }
+            & ./runtime/python.exe -m unittest discover -s tests -v
+            if ($LASTEXITCODE) { exit $LASTEXITCODE }
+            $app = Start-Process ./SyntunChangeGuard.exe -PassThru
+            try {
+              $deadline = (Get-Date).AddSeconds(60)
+              do {
+                Start-Sleep -Milliseconds 500
+                $app.Refresh()
+              } until ($app.HasExited -or $app.MainWindowTitle.StartsWith('سینتون') -or (Get-Date) -ge $deadline)
+              if ($app.HasExited -or !$app.MainWindowTitle.StartsWith('سینتون')) { throw 'Main window did not open' }
+              Write-Output $app.MainWindowTitle
+            } finally {
+              if (!$app.HasExited) { $null = $app.CloseMainWindow(); if (!$app.WaitForExit(5000)) { $app.Kill() } }
+            }
+          } finally { Pop-Location }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-release
+          path: dist/*
+          if-no-files-found: error
+          compression-level: 0
+
+  publish:
+    needs: build
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: windows-release
+          path: dist
+      - name: Publish ZIP and SHA-256 to GitHub Releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          version=$(cat desktop/release/version.txt)
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          zip="SyntunChangeGuard-${version}-win-x64.zip"
+          (cd dist && sha256sum --check "$zip.sha256")
+          gh release create "v$version" "dist/$zip" "dist/$zip.sha256" --target "$GITHUB_SHA" --title "Syntun Change Gaurd v$version | Windows x64" --notes "کل فایل ZIP را استخراج کنید و SyntunChangeGuard.exe را اجرا کنید. مدل تشخیص فارسی و مفسر همراه برنامه هستند. پیش‌نیاز ویندوز ۶۴ بیتی با ‎.NET Framework 4.8 است. راهنمای بانک شبکه در پوشهٔ network قرار دارد."

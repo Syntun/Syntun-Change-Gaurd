@@ -22,7 +22,7 @@
 
 ## اجرای برنامهٔ سینتون در ویندوز
 
-پوشهٔ [desktop](desktop) شامل برنامهٔ WinForms با رابط تیره، چک‌لیست و مدیریت هشدارهاست. برای نصب اول، `Setup.bat` و سپس `Start.bat` را از همین پوشه اجرا کنید. فایل اجرایی `SyntunChangeGuard.exe` در اولین اجرا ساخته می‌شود. [راهنمای نصب و ارتقا](desktop/README_FA.md) · [راه‌اندازی بانک مشترک](desktop/network/LAN_FA.md)
+از [GitHub Releases](https://github.com/Syntun/Syntun-Change-Gaurd/releases/latest) بستهٔ Windows x64 را دانلود کنید. کل ZIP را استخراج کنید و روی `SyntunChangeGuard.exe` دوبار کلیک کنید. مدل تشخیص فارسی همراه برنامه است. [راهنمای اجرای سورس](desktop/README_FA.md) · [راه‌اندازی بانک مشترک](desktop/network/LAN_FA.md)
 
 ## اجرای نمونهٔ مستقل پایتون
 
