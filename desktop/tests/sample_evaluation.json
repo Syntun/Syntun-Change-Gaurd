@@ -1,0 +1,215 @@
+{
+  "description": "Development examples, used during tuning; not an independent accuracy benchmark.",
+  "threshold": 0.92,
+  "cases": [
+    {
+      "text": "تغییر در تفاصیل",
+      "expected": [
+        "dimensions"
+      ],
+      "detected": [
+        "dimensions"
+      ],
+      "exact_set_match": true,
+      "seconds": 1.7283,
+      "scores": {
+        "dimensions": 0.9146
+      }
+    },
+    {
+      "text": "امروز امکان انتخاب چند بُعد برای هر ردیف سند رو اضافه کردم.",
+      "expected": [
+        "dimensions"
+      ],
+      "detected": [
+        "dimensions"
+      ],
+      "exact_set_match": true,
+      "seconds": 0.0209,
+      "scores": {
+        "dimensions": 0.9531
+      }
+    },
+    {
+      "text": "هر سطر از سند از این به بعد چند حساب شناور می گیرد",
+      "expected": [
+        "dimensions"
+      ],
+      "detected": [
+        "dimensions"
+      ],
+      "exact_set_match": true,
+      "seconds": 0.0165,
+      "scores": {
+        "dimensions": 0.9482
+      }
+    },
+    {
+      "text": "می خواهم برای ثبت حساب ها بیست بعد قابل انتخاب داشته باشم",
+      "expected": [
+        "dimensions"
+      ],
+      "detected": [
+        "dimensions"
+      ],
+      "exact_set_match": true,
+      "seconds": 0.0066,
+      "scores": {
+        "dimensions": 0.9342
+      }
+    },
+    {
+      "text": "به جدول مشتریان یک فیلد تازه اضافه شده و خروجی تابع هم عوض شده",
+      "expected": [
+        "sql-structure"
+      ],
+      "detected": [
+        "sql-structure"
+      ],
+      "exact_set_match": true,
+      "seconds": 0.0073,
+      "scores": {
+        "sql-structure": 0.9524
+      }
+    },
+    {
+      "text": "نوع داده یکی از فیلدهای پایگاه داده را از عدد به متن عوض کردم",
+      "expected": [
+        "sql-structure"
+      ],
+      "detected": [
+        "sql-structure"
+      ],
+      "exact_set_match": true,
+      "seconds": 0.0074,
+      "scores": {
+        "sql-structure": 0.9493
+      }
+    },
+    {
+      "text": "در محاسبه عوارض فروش درصد جدید اعمال می شود",
+      "expected": [
+        "invoice-total"
+      ],
+      "detected": [
+        "invoice-total"
+      ],
+      "exact_set_match": true,
+      "seconds": 0.0063,
+      "scores": {
+        "invoice-total": 0.966
+      }
+    },
+    {
+      "text": "قیمت نهایی فروش پس از کسر تخفیفات دوباره محاسبه می شود",
+      "expected": [
+        "invoice-total"
+      ],
+      "detected": [
+        "invoice-total",
+        "inventory"
+      ],
+      "exact_set_match": false,
+      "seconds": 0.0069,
+      "scores": {
+        "invoice-total": 0.9545,
+        "inventory": 0.9511
+      }
+    },
+    {
+      "text": "بعد از تمام شدن ادیت خانه های جدول مقدار وارد شده ذخیره نمی شود",
+      "expected": [
+        "grid-edit"
+      ],
+      "detected": [
+        "grid-edit"
+      ],
+      "exact_set_match": true,
+      "seconds": 0.0075,
+      "scores": {
+        "grid-edit": 0.9583
+      }
+    },
+    {
+      "text": "تعداد کالای باقی مانده بعد از برگشت از فروش دوباره حساب می شود",
+      "expected": [
+        "inventory"
+      ],
+      "detected": [
+        "inventory",
+        "invoice-total"
+      ],
+      "exact_set_match": false,
+      "seconds": 0.0077,
+      "scores": {
+        "inventory": 0.9811,
+        "invoice-total": 0.9329
+      }
+    },
+    {
+      "text": "داده های مربوط به دو منوی متفاوت دیگر نباید با هم مخلوط شوند",
+      "expected": [
+        "menu-scope"
+      ],
+      "detected": [
+        "menu-scope"
+      ],
+      "exact_set_match": true,
+      "seconds": 0.0082,
+      "scores": {
+        "menu-scope": 0.9544
+      }
+    },
+    {
+      "text": "فونت فرم ورود بزرگ تر شد",
+      "expected": [],
+      "detected": [],
+      "exact_set_match": true,
+      "seconds": 0.0064,
+      "scores": {}
+    },
+    {
+      "text": "نام برنامه را در صفحه درباره ما اصلاح کردم",
+      "expected": [],
+      "detected": [],
+      "exact_set_match": true,
+      "seconds": 0.0064,
+      "scores": {}
+    },
+    {
+      "text": "تفصیلی تغییر نکرده اما مبلغ نهایی را تغییر دادم",
+      "expected": [
+        "dimensions",
+        "invoice-total"
+      ],
+      "detected": [
+        "invoice-total",
+        "inventory",
+        "dimensions"
+      ],
+      "exact_set_match": false,
+      "seconds": 0.009,
+      "scores": {
+        "invoice-total": 0.915,
+        "inventory": 0.9274,
+        "dimensions": 0.9222
+      }
+    },
+    {
+      "text": "طراحی بدنه پرینتر سه بعدی تمام شد",
+      "expected": [],
+      "detected": [],
+      "exact_set_match": true,
+      "seconds": 0.0065,
+      "scores": {}
+    },
+    {
+      "text": "امروز هوا خیلی خوب است و به پارک رفتم.",
+      "expected": [],
+      "detected": [],
+      "exact_set_match": true,
+      "seconds": 0.0068,
+      "scores": {}
+    }
+  ]
+}
