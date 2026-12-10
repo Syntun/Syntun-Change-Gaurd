@@ -1,20 +1,41 @@
-name: Publish Windows desktop release
+name: Publish Windows and Android
 
 on:
   push:
     branches: [main]
-    paths: ['desktop/release/version.txt']
+    paths: ['desktop/**', 'android/**', 'change_guard.py', '.github/workflows/windows-release.yml']
   workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: desktop-windows-release
+  group: paired-release
   cancel-in-progress: false
 
 jobs:
+  version:
+    runs-on: ubuntu-latest
+    outputs:
+      number: ${{ steps.pick.outputs.number }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - id: pick
+        run: |
+          set -eu
+          previous=$(git tag --list 'v[0-9]*' --sort=-v:refname | head -1)
+          base=$(cat desktop/release/version.txt)
+          if [[ "$(printf '%s\n' "$base" "${previous#v}" | sort -V | tail -1)" == "$base" && "$previous" != "v$base" ]]; then
+            version=$base
+          else
+            v=${previous#v}; version="${v%.*}.$((${v##*.}+1))"
+          fi
+          echo "number=$version" >> "$GITHUB_OUTPUT"
   build:
+    needs: version
     runs-on: windows-2022
     steps:
       - uses: actions/checkout@v4
@@ -26,8 +47,12 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - run: python android/stamp.py ${{ needs.version.outputs.number }}
       - name: Compile C# WinForms application
         run: dotnet build desktop/SyntunChangeGuard.csproj --configuration Release
+      - name: Test first-run and repeat SQL setup
+        shell: powershell
+        run: ./desktop/network/TestSetup.ps1
       - name: Fetch and verify pinned model
         run: python desktop/backend/download_model.py
       - name: Package application and offline runtime
@@ -69,8 +94,58 @@ jobs:
           if-no-files-found: error
           compression-level: 0
 
+  android:
+    needs: version
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          python android/stamp.py ${{ needs.version.outputs.number }}
+          python -m pip install Pillow
+          sdkmanager 'platforms;android-35' 'build-tools;35.0.0'
+          cd android
+          npm ci --ignore-scripts
+          python prepare.py
+          gradle --no-daemon assembleRelease
+      - name: Sign and verify APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ANDROID_RECOVERY_PEM: ${{ secrets.ANDROID_RECOVERY_PEM }}
+        run: bash android/sign.sh
+      - name: Enable emulator acceleration
+        run: sudo chmod 666 /dev/kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          arch: x86_64
+          target: google_apis
+          ram-size: 4096M
+          heap-size: 768M
+          script: python android/smoke.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android-release
+          path: dist/*
+          compression-level: 0
+
   publish:
-    needs: build
+    needs: [version, build, android]
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
@@ -83,13 +158,18 @@ jobs:
         with:
           name: windows-release
           path: dist
+      - uses: actions/download-artifact@v4
+        with:
+          name: android-release
+          path: dist
       - name: Publish ZIP and SHA-256 to GitHub Releases
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          version=$(cat desktop/release/version.txt)
+          version=${{ needs.version.outputs.number }}
           [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
           zip="SyntunChangeGuard-${version}-win-x64.zip"
           (cd dist && sha256sum --check "$zip.sha256")
-          gh release create "v$version" "dist/$zip" "dist/$zip.sha256" --target "$GITHUB_SHA" --title "Syntun Change Gaurd v$version | Windows x64" --notes "کل فایل ZIP را استخراج کنید و SyntunChangeGuard.exe را اجرا کنید. مدل تشخیص فارسی و مفسر همراه برنامه هستند. پیش‌نیاز ویندوز ۶۴ بیتی با ‎.NET Framework 4.8 است. راهنمای بانک شبکه در پوشهٔ network قرار دارد."
+          (cd dist && sha256sum --check *.apk.sha256)
+          gh release create "v$version" dist/* --target "$GITHUB_SHA" --title "Syntun Change Gaurd v$version | Windows + Android" --notes "روی گوشی فایل APK را نصب کنید. برای ویندوز کل فایل ZIP را استخراج کنید و SyntunChangeGuard.exe را اجرا کنید. مدل تشخیص فارسی و مفسر همراه برنامه هستند. پیش‌نیاز ویندوز ۶۴ بیتی با ‎.NET Framework 4.8 است. راهنمای بانک شبکه در پوشهٔ network قرار دارد."

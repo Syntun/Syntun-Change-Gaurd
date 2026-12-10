@@ -1,0 +1,14 @@
+plugins { id 'com.android.application' version '8.7.3' }
+android {
+ namespace 'org.syntun.guard'
+ compileSdk 35
+ defaultConfig {
+   applicationId 'org.syntun.changeguard'
+   minSdk 26
+   targetSdk 35
+   versionCode 1000 + (System.getenv('GITHUB_RUN_NUMBER') ?: '1').toInteger()
+   versionName file('../desktop/release/version.txt').text.trim()
+ }
+ sourceSets.main.assets.srcDirs = ['ui','generated']
+}
+dependencies { implementation 'androidx.webkit:webkit:1.12.1' }

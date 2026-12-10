@@ -24,6 +24,7 @@ namespace SyntunChangeGuard
         private readonly Button apply = new Button { Text = "استفاده از این محل", AutoSize = true };
         private readonly Button cancel = new Button { Text = "انصراف", DialogResult = DialogResult.Cancel, AutoSize = true };
         private readonly Panel network = new Panel { Dock = DockStyle.Fill };
+        private readonly Button setup = new Button {Text="راه‌اندازی بانک", AutoSize=true};
         private bool working;
         internal CatalogStore NewStore { get; private set; }
         internal Catalog NewCatalog { get; private set; }
@@ -46,7 +47,7 @@ namespace SyntunChangeGuard
             fields.Controls.Add(trust,1,4); AddField(fields,"نام بانک",database,5); network.Controls.Add(fields);
             body.Controls.Add(info,0,3); body.Controls.Add(report,0,4);
             var buttons = new FlowLayoutPanel { Dock = DockStyle.Fill, WrapContents = false };
-            foreach(var b in new[]{apply,test,cancel}) { b.Height = 36; buttons.Controls.Add(b); }
+            foreach(var b in new[]{apply,test,setup,cancel}) { b.Height = 36; buttons.Controls.Add(b); }
             body.Controls.Add(buttons,0,5); Controls.Add(body); CancelButton = cancel;
             var p = current.Profile; server.Text = p.Server; database.Text = String.IsNullOrWhiteSpace(p.Database) ? StorageProfile.DefaultDatabase : p.Database; user.Text = p.User;
             windows.Checked = p.WindowsLogin; trust.Checked = p.TrustCertificate;
@@ -56,6 +57,15 @@ namespace SyntunChangeGuard
             database.TextChanged += delegate { report.Text = ""; };
             server.TextChanged += delegate { report.Text = ""; }; user.TextChanged += delegate { report.Text = ""; };
             password.TextChanged += delegate { report.Text = ""; }; trust.CheckedChanged += delegate { report.Text = ""; };
+            setup.Click += async delegate {
+                using(var wizard=new Form {Text="راه‌اندازی بانک مشترک",Size=new Size(490,210),StartPosition=FormStartPosition.CenterParent,RightToLeft=RightToLeft.Yes}) {
+                    var box=new FlowLayoutPanel{Dock=DockStyle.Fill,FlowDirection=FlowDirection.TopDown,Padding=new Padding(12)};var member=new TextBox{Width=420,MaxLength=128};var ok=new Button{Text="آماده‌سازی",DialogResult=DialogResult.OK,AutoSize=true};
+                    box.Controls.Add(new Label{Text="بانک و ساختار لازم آماده می‌شوند. نام Login موجود همکار (اختیاری):",AutoSize=true});box.Controls.Add(member);box.Controls.Add(ok);wizard.Controls.Add(box);if(wizard.ShowDialog(this)!=DialogResult.OK)return;
+                    try { working=true;UpdateInputs();var profile=InputProfile();var login=member.Text.Trim();await Task.Run(()=>DatabaseSetup.Prepare(profile,Path.GetDirectoryName(seedPath),login)); }
+                    catch(Exception ex){report.Text=ex.Message;return;}finally{working=false;UpdateInputs();}
+                }
+                await Connect(true);
+            };
             test.Click += async delegate { await Connect(false); }; apply.Click += async delegate { await Connect(true); };
             FormClosing += delegate(object sender, FormClosingEventArgs e) { if (working) e.Cancel = true; };
             UpdateInputs();
@@ -67,7 +77,7 @@ namespace SyntunChangeGuard
         }
         private void UpdateInputs()
         {
-            bool net = shared.Checked; network.Enabled = net && !working; test.Enabled = net && !working;
+            bool net = shared.Checked; network.Enabled = net && !working; setup.Enabled = test.Enabled = net && !working;
             user.Enabled = password.Enabled = !windows.Checked;
             local.Enabled = shared.Enabled = apply.Enabled = cancel.Enabled = !working;
             info.Text = net ? "راه‌اندازی اولیه را مدیر سرور انجام می‌دهد. برای نمونه نشانی را به شکل SERVER,1433 بنویس."

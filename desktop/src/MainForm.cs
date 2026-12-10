@@ -499,7 +499,8 @@ namespace SyntunChangeGuard
                     footer.Text = "آستانهٔ شباهت ذخیره شد؛ در بررسی بعدی استفاده می‌شود."; }
                 catch (Exception ex) { MessageBox.Show(this, "ذخیره انجام نشد: " + ex.Message); }
             };
-            settingsActions.Controls.Add(save); body.Controls.Add(settingsActions, 0, 4);
+            var update = Button("بررسی آپدیت", 140); update.Click += delegate { using(var dialog=new ReleaseUpdate()) dialog.ShowDialog(this); };
+            settingsActions.Controls.Add(update); settingsActions.Controls.Add(save); body.Controls.Add(settingsActions, 0, 4);
             body.Controls.Add(TextLabel("وضعیت موتور بررسی", 12F, Ink, true), 0, 5);
             modelDetails = ReadBox(); modelDetails.BackColor = Field;
             modelDetails.Text = "در حال آماده‌سازی مدل…"; body.Controls.Add(modelDetails, 0, 6);
