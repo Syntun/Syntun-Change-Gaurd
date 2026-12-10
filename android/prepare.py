@@ -25,5 +25,6 @@ shutil.copy(desktop/'seed_topics.json',out)
 shutil.copy(desktop/'release/MODEL-LICENSE.txt',model/'LICENSE.txt')
 shutil.copy(dist.parent/'LICENSE',out/'TRANSFORMERS-LICENSE.txt')
 (out/'version.json').write_text(json.dumps((desktop/'release/version.txt').read_text().strip()))
+(root/'src/main/res/drawable').mkdir(parents=True,exist_ok=True)
 with Image.open(desktop/'assets/Syntun.ico') as im:
     im.save(root/'src/main/res/drawable/syntun.png')

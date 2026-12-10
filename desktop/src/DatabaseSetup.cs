@@ -6,7 +6,9 @@ using System.Text.RegularExpressions;
 namespace SyntunChangeGuard {
     internal static class DatabaseSetup {
         internal static void Prepare(StorageProfile profile,string root,string member){
-            var options=new SqlConnectionStringBuilder(profile.ConnectionString());
+            PrepareDatabase(new SqlConnectionStringBuilder(profile.ConnectionString()),root,member);
+        }
+        internal static void PrepareDatabase(SqlConnectionStringBuilder options,string root,string member){
             string name=options.InitialCatalog;
             if(name.Length>128 || Array.Exists(new[]{"master","tempdb","model","msdb"},n=>String.Equals(n,name,StringComparison.OrdinalIgnoreCase)))
                 throw new InvalidOperationException("یک بانک اختصاصی برای سینتون انتخاب کنید.");
