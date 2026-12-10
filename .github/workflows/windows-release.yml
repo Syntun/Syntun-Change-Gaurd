@@ -118,7 +118,7 @@ jobs:
       - run: |
           python android/stamp.py ${{ needs.version.outputs.number }}
           python -m pip install Pillow
-          sdkmanager 'platforms;android-35' 'build-tools;35.0.0'
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'platforms;android-35' 'build-tools;35.0.0'
           cd android
           npm ci --ignore-scripts
           python prepare.py

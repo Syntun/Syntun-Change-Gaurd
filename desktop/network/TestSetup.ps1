@@ -9,14 +9,14 @@ $profile.Server = '(localdb)\MSSQLLocalDB'
 $profile.Database = $db
 $profile.TrustCertificate = $true
 $setup = $asm.GetType('SyntunChangeGuard.DatabaseSetup').GetMethod('Prepare',[Reflection.BindingFlags]'Static,NonPublic')
-$setup.Invoke($null,@($profile,$root,''))
+$setup.Invoke($null,[object[]]@($profile.PSObject.BaseObject,[string]$root,''))
 $conn = New-Object System.Data.SqlClient.SqlConnection "Server=(localdb)\MSSQLLocalDB;Database=$db;Integrated Security=true"
 $conn.Open()
 try {
     $cmd = $conn.CreateCommand()
     $cmd.CommandText = "DECLARE @old uniqueidentifier=(SELECT Stamp FROM dbo.ChangeGuardCatalog WHERE Id=1); EXEC dbo.ChangeGuardSave @old, N'{""version"":1,""threshold"":0.92,""topics"":[]}'"
     $stamp = $cmd.ExecuteScalar()
-    $setup.Invoke($null,@($profile,$root,''))
+    $setup.Invoke($null,[object[]]@($profile.PSObject.BaseObject,[string]$root,''))
     $cmd.CommandText = 'SELECT Stamp FROM dbo.ChangeGuardCatalog WHERE Id=1'
     if ($cmd.ExecuteScalar() -ne $stamp) { throw 'Repeat setup changed existing data' }
 } finally { $conn.Dispose() }
