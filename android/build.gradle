@@ -9,6 +9,7 @@ android {
    versionCode 1000 + (System.getenv('GITHUB_RUN_NUMBER') ?: '1').toInteger()
    versionName file('../desktop/release/version.txt').text.trim()
  }
+ androidResources { noCompress += ['onnx','wasm'] }
  sourceSets.main.assets.srcDirs = ['ui','generated']
 }
 dependencies { implementation 'androidx.webkit:webkit:1.12.1' }
