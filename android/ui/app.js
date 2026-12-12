@@ -56,13 +56,55 @@ action('run',async()=>{
  $('status').textContent=(fallback?'مدل در دسترس نبود؛ فقط عبارت‌های مستقیم بررسی شدند. ':'')+(hits.size?rules.size+' هشدار برای بازبینی':'موضوع مرتبطی پیدا نشد.');$('share').hidden=!rules.size;
 });
 action('share',()=>Syntun.share([$('input').value,...[...$('results').querySelectorAll('label')].map(l=>(l.firstChild.checked?'☑ ':'☐ ')+l.textContent)].join('\n')));
-action('update',async()=>{
- const key=$('gitKey').value.trim();$('gitKey').value='';const r=await fetch('https://api.github.com/repos/Syntun/Syntun-Change-Gaurd/releases/latest',{cache:'no-store',redirect:'error',headers:key?{Authorization:'Bearer '+key}:{}});
- if(!r.ok)throw Error('بررسی انجام نشد. اینترنت و دسترسی خواندن مخزن خصوصی را بررسی کنید.');
- const release=await r.json(),m=/^v(\d+)\.(\d+)\.(\d+)$/.exec(release.tag_name);
- if(!m||!release.assets.some(a=>a.name.endsWith('.apk')))throw Error('ریلیز اندروید پیدا نشد.');
- const version=(await(await fetch('./version.json')).json()).split('.').map(Number);
- message((m.slice(1).map((s,i)=>Number(s)-version[i]).find(n=>n!==0)||0)>0?'نسخهٔ جدید آماده است: '+release.tag_name:'نسخهٔ نصب‌شده به‌روز است.');
+let updateCandidate = null;
+let updateToken = '';
+function clearUpdate() {
+  updateCandidate = null;
+  updateToken = '';
+  $('install').hidden = true;
+}
+$('gitKey').oninput = clearUpdate;
+window.updateStatus = (text, done) => {
+  message(text);
+  $('update').disabled = !done;
+  $('gitKey').disabled = !done;
+};
+action('update', async () => {
+  clearUpdate();
+  const key = $('gitKey').value.trim();
+  $('gitKey').value = '';
+  message('در حال بررسی آخرین انتشار…');
+  const response = await fetch('https://api.github.com/repos/Syntun/Syntun-Change-Gaurd/releases/latest', {
+    cache: 'no-store', redirect: 'error', headers: key ? {Authorization: 'Bearer ' + key} : {}
+  });
+  if (!response.ok) throw Error('بررسی انجام نشد. اینترنت و دسترسی خواندن مخزن خصوصی را بررسی کنید.');
+  const release = await response.json();
+  const match = /^v([0-9]+)\.([0-9]+)\.([0-9]+)$/.exec(release.tag_name);
+  if (!match) throw Error('شمارهٔ انتشار معتبر نیست.');
+  const current = (await (await fetch('./version.json')).json()).split('.').map(Number);
+  const diff = match.slice(1).map((part,i) => Number(part)-current[i]).find(n => n !== 0) || 0;
+  if (diff <= 0) return message('نسخهٔ نصب‌شده به‌روز است.');
+  const version = release.tag_name.slice(1);
+  const asset = release.assets.find(a => a.name === 'SyntunChangeGuard-' + version + '-android.apk');
+  if (!asset || !Number.isSafeInteger(asset.id) || !asset.size || !/^sha256:[a-f0-9]{64}$/.test(asset.digest))
+    throw Error('بستهٔ معتبر اندروید پیدا نشد.');
+  updateCandidate = {asset, version};
+  updateToken = key;
+  $('install').hidden = false;
+  message('نسخهٔ جدید ' + version + ' آماده است. حجم دانلود ' + Math.ceil(asset.size/1000000) + ' مگابایت');
+});
+action('install', () => {
+  if (!updateCandidate) return;
+  const {asset, version} = updateCandidate;
+  if (!confirm('نسخهٔ ' + version + ' دانلود و برای نصب آماده شود؟')) return;
+  window.updateStatus('در حال دریافت فایل…', false);
+  try {
+    Installer.install(String(asset.id), asset.digest.slice(7), version, asset.size, updateToken);
+  } catch (e) {
+    window.updateStatus('نصب‌کننده در دسترس نیست.', true);
+  } finally {
+    clearUpdate();
+  }
 });
 action('download',()=>Syntun.release());
 refresh();$('semantic').checked=localStorage.getItem('semantic')!=='false';const last=localStorage.getItem('server');tab(last?'settings':'review');if(last){$('url').value=last;message('برای ادامه در بانک مشترک دوباره متصل شوید. فهرست شخصی فعال است.')}

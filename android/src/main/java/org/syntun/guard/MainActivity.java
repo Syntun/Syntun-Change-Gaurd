@@ -9,6 +9,7 @@ import androidx.webkit.WebViewAssetLoader;
 
 public final class MainActivity extends Activity {
     private WebView view;
+    private ReleaseInstaller updater;
     private String pendingBackup;
     protected void onCreate(Bundle state) {
         super.onCreate(state);
@@ -43,11 +44,14 @@ public final class MainActivity extends Activity {
             @JavascriptInterface public void restore(){runOnUiThread(()->startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).setType("*/*").addCategory(Intent.CATEGORY_OPENABLE),12));}
             @JavascriptInterface public void release(){runOnUiThread(()->startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse("https://github.com/Syntun/Syntun-Change-Gaurd/releases/latest"))));}
         },"Syntun");
+        updater = new ReleaseInstaller(this, view);
+        view.addJavascriptInterface(updater, "Installer");
         setContentView(view);
         view.loadUrl("https://appassets.androidplatform.net/assets/index.html");
     }
     @Override protected void onActivityResult(int request,int result,Intent data){
         super.onActivityResult(request,result,data);
+        if(request==31){updater.openInstaller(false);return;}
         if(result!=RESULT_OK || data==null || data.getData()==null){pendingBackup=null;return;}
         try{
             if(request==11 && pendingBackup!=null){

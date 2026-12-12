@@ -67,6 +67,14 @@ jobs:
           python -m zipfile -e $zip.FullName $dir
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           $root = Join-Path $dir SyntunChangeGuard
+          $stage = Join-Path $root ".syntun-update-ci"
+          New-Item -ItemType Directory -Path $stage | Out-Null
+          Get-ChildItem "$root/runtime" -File | Copy-Item -Destination $stage -ErrorAction Stop
+          Copy-Item "$root/backend/install_update.py" $stage
+          Copy-Item $zip.FullName "$stage/release.zip"
+          Set-Content -Path "$stage/python312._pth" -Value @('python312.zip','.') -Encoding ascii
+          $prepare = Start-Process "$stage/pythonw.exe" -WorkingDirectory $stage -ArgumentList @('install_update.py','prepare',$expected) -PassThru -Wait
+          if ($prepare.ExitCode -ne 0) { throw 'Staged update validation failed' }
           Copy-Item desktop/tests "$root/tests" -Recurse
           Push-Location $root
           try {
@@ -128,6 +136,10 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           ANDROID_RECOVERY_PEM: ${{ secrets.ANDROID_RECOVERY_PEM }}
         run: bash android/sign.sh
+      - name: Fetch previous signed APK for upgrade test
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release download --pattern '*.apk' --dir previous
       - name: Enable emulator acceleration
         run: sudo chmod 666 /dev/kvm
       - uses: reactivecircus/android-emulator-runner@v2
@@ -137,7 +149,9 @@ jobs:
           target: google_apis
           ram-size: 4096M
           heap-size: 768M
-          script: python android/smoke.py
+          script: |
+            adb install previous/*.apk
+            python android/smoke.py
       - uses: actions/upload-artifact@v4
         with:
           name: android-release
